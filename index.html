@@ -70,7 +70,7 @@
 
     /* FORM STYLES */
     #form-view {
-      display: flex; flex-direction: column; gap: 9px; height: 100%;
+      display: none; flex-direction: column; gap: 9px; height: 100%;
       animation: fadeUp 0.3s ease forwards;
     }
 
@@ -142,6 +142,16 @@
     .m-sub { font-size: 11px; color: var(--text-muted); font-weight: 600; }
     .primary .m-val { font-size: 24px; }
 
+    /* ERROR LOCKOUT VIEW */
+    #error-view {
+      display: none; flex-direction: column; justify-content: center; align-items: center; 
+      text-align: center; height: 100%; color: var(--text-main);
+      animation: fadeUp 0.3s ease forwards;
+    }
+    #error-view svg { width: 48px; height: 48px; fill: currentColor; margin-bottom: 16px; opacity: 0.9; }
+    .error-title { font-size: 18px; font-weight: 800; margin-bottom: 8px; }
+    .error-desc { font-size: 13px; color: var(--text-muted); font-weight: 600; line-height: 1.5; }
+
     @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
   </style>
@@ -150,6 +160,15 @@
 
   <div class="widget-block">
     
+    <!-- ERROR LOCKOUT -->
+    <div id="error-view">
+      <svg viewBox="0 0 24 24">
+        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
+      </svg>
+      <div class="error-title">Access Denied</div>
+      <div class="error-desc">Invalid or missing token.<br>Please configure your widget using the Studio link provided in your download.</div>
+    </div>
+
     <!-- INPUT FORM -->
     <div id="form-view">
       <div class="header">
@@ -263,34 +282,50 @@
       const urlParams = new URLSearchParams(window.location.search);
       const token = urlParams.get('token');
       const root = document.documentElement;
+      let isTokenValid = false;
 
       if (token) {
         try {
           const payload = JSON.parse(atob(token));
           
-          let bgHex = parseInt(payload.c1, 36).toString(16).padStart(6, '0');
-          let textHex = parseInt(payload.c2, 36).toString(16).padStart(6, '0');
-          
-          const isDarkMode = payload.dm === 1 || urlParams.get('theme') === 'dark';
-          if (isDarkMode) {
-             root.style.setProperty('--page-bg', '#191919');
-          } else {
-             root.style.setProperty('--page-bg', 'transparent');
-          }
-          
-          root.style.setProperty('--block-bg', `#${bgHex}`);
-          root.style.setProperty('--text-main', `#${textHex}`);
-          root.style.setProperty('--accent', `#${textHex}`);
-          root.style.setProperty('--accent-text', `#${bgHex}`);
-          root.style.setProperty('--text-muted', `color-mix(in srgb, #${textHex} 40%, transparent)`);
-          root.style.setProperty('--block-border', `color-mix(in srgb, #${textHex} 15%, #${bgHex})`);
+          // Basic validation to ensure expected keys exist
+          if (payload.c1 && payload.c2) {
+            let bgHex = parseInt(payload.c1, 36).toString(16).padStart(6, '0');
+            let textHex = parseInt(payload.c2, 36).toString(16).padStart(6, '0');
+            
+            const isDarkMode = payload.dm === 1 || urlParams.get('theme') === 'dark';
+            if (isDarkMode) {
+               root.style.setProperty('--page-bg', '#191919');
+            } else {
+               root.style.setProperty('--page-bg', 'transparent');
+            }
+            
+            root.style.setProperty('--block-bg', `#${bgHex}`);
+            root.style.setProperty('--text-main', `#${textHex}`);
+            root.style.setProperty('--accent', `#${textHex}`);
+            root.style.setProperty('--accent-text', `#${bgHex}`);
+            root.style.setProperty('--text-muted', `color-mix(in srgb, #${textHex} 40%, transparent)`);
+            root.style.setProperty('--block-border', `color-mix(in srgb, #${textHex} 15%, #${bgHex})`);
 
-          if (payload.un === 'met') {
-            setUnit('met', 1);
+            if (payload.un === 'met') {
+              setUnit('met', 1);
+            }
+            
+            isTokenValid = true; // Mark as passed
           }
         } catch (e) {
-          console.warn("Invalid configuration token. Loading default theme.");
+          console.warn("Tampered or invalid token detected.");
         }
+      }
+
+      // Display appropriate view based on token validity
+      if (isTokenValid) {
+        document.getElementById('error-view').style.display = 'none';
+        document.getElementById('form-view').style.display = 'flex';
+      } else {
+        document.getElementById('form-view').style.display = 'none';
+        document.getElementById('results-view').style.display = 'none';
+        document.getElementById('error-view').style.display = 'flex';
       }
     }
 
